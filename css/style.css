@@ -1,0 +1,634 @@
+/* =============================================================================
+   Hegemony Taxes Helper — foglio di stile
+
+   Palette ripresa dal tabellone e dal player aid ufficiale:
+     fondo scuro ardesia, accento oro, bande delle politiche nei colori stampati
+     (viola Mercato del Lavoro, magenta Tassazione, rosso Sanita', arancio
+     Istruzione) e classi in rosso / giallo / blu.
+   Impostazione mobile-first: tutto sta in una colonna, nessuno scorrimento
+   orizzontale, aree toccabili mai sotto i 48px.
+   ========================================================================== */
+
+:root {
+  --bg:        #141c25;
+  --bg-soft:   #1e2833;
+  --line:      rgba(255, 255, 255, .08);
+  --ink:       #efeae1;
+  --ink-dim:   rgba(255, 255, 255, .46);
+  --gold:      #e8a33d;
+
+  --cls:       #e30614;   /* colore della classe selezionata, impostato da JS */
+  --band:      #7d73a3;   /* colore della singola banda, impostato da JS      */
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image:
+    radial-gradient(120% 60% at 50% 0%, rgba(232, 163, 62, .07), transparent 60%);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ============================= INTESTAZIONE ============================== */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(10px);
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: rgba(20, 28, 37, .92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.brand-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f6d06a, #d89b27);
+  flex: none;
+}
+
+.lang-toggle {
+  flex: none;
+  min-width: 48px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+/* ============================== IMPIANTO ================================= */
+
+.wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.panel-title {
+  margin: 0 0 12px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--gold);
+}
+
+/* ==================== TABELLA POLITICHE (Politics Table) ================= */
+
+/* L'asse Socialismo -> Neoliberismo, come la linea tratteggiata sul tabellone */
+.axis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.axis-end {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: rgba(232, 163, 62, .85);
+  white-space: nowrap;
+}
+
+.axis-line {
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed rgba(232, 163, 62, .42);
+}
+
+.policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Una banda per politica: numero sul bordo, nome, tre sezioni A/B/C */
+.policy {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-areas:
+    "num head"
+    "num secs";
+  column-gap: 10px;
+  padding: 0 10px 10px 0;
+  border-radius: 12px;
+  background: var(--band);
+  overflow: hidden;
+  transition: filter .15s, opacity .15s;
+}
+
+.policy-num {
+  grid-area: num;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 9px;
+  background: rgba(0, 0, 0, .2);
+  font-size: 25px;
+  font-weight: 800;
+  font-style: italic;
+  color: rgba(255, 255, 255, .9);
+  line-height: 1;
+}
+
+.policy-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 9px 0 8px;
+}
+
+.policy-name {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: #fff;
+}
+
+/* Compare sulle Welfare Policy quando la Tassazione e' in C e non contano */
+.policy-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: rgba(255, 255, 255, .9);
+  background: rgba(0, 0, 0, .38);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.policy.is-muted {
+  filter: saturate(.28);
+  opacity: .6;
+}
+
+.policy-sections {
+  grid-area: secs;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+/* Ogni sezione e' uno slot scuro; quella attiva si illumina e riceve il marker */
+.sec {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .27);
+  color: rgba(255, 255, 255, .74);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s, color .12s, transform .08s, box-shadow .12s;
+}
+
+.sec:active { transform: scale(.97); }
+
+.sec-letter {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sec-sub {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: .72;
+  font-variant-numeric: tabular-nums;
+}
+
+.sec.is-on {
+  background: linear-gradient(180deg, #ffffff, #e8e2d6);
+  color: #151c24;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .5), 0 4px 10px rgba(0, 0, 0, .3);
+}
+
+.sec.is-on .sec-sub { opacity: .6; }
+
+/* Il segnalino cilindrico nero appoggiato sulla sezione, come sul tabellone */
+.sec.is-on::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 13px;
+  height: 17px;
+  border-radius: 50% / 26%;
+  background: linear-gradient(150deg, #5a5f66 0%, #2b2f35 45%, #0e1013 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .38);
+}
+
+/* ---------------------- Moltiplicatore Tasse ---------------------------- */
+
+.tm {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 1px solid rgba(232, 163, 62, .3);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .26);
+}
+
+.tm-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tm-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--gold);
+}
+
+.tm-value {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 5px;
+}
+
+.tm-math {
+  font-size: 13px;
+  color: rgba(255, 255, 255, .78);
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-rule {
+  font-size: 11px;
+  color: var(--ink-dim);
+  line-height: 1.4;
+}
+
+/* ============================== CLASSE =================================== */
+
+.class-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.class-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+  color: rgba(255, 255, 255, .68);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s, border-color .12s, color .12s, transform .08s;
+}
+
+.class-btn:active { transform: scale(.99); }
+
+.class-chip {
+  flex: none;
+  width: 10px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--cls);
+  opacity: .45;
+  transition: opacity .12s;
+}
+
+.class-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.class-btn.is-on {
+  background: rgba(255, 255, 255, .07);
+  border-color: var(--cls);
+  color: #fff;
+}
+
+.class-btn.is-on .class-chip { opacity: 1; }
+.class-btn.is-on .class-name { font-weight: 700; }
+
+/* =============================== INPUT ================================== */
+
+.field-list { display: flex; flex-direction: column; }
+
+.field {
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.field:first-child { padding-top: 0; }
+.field:last-child  { padding-bottom: 0; border-bottom: 0; }
+
+.field-label {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 58px;
+  gap: 8px;
+}
+
+.step {
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .05);
+  color: #fff;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.step:active { background: rgba(255, 255, 255, .12); }
+
+.num {
+  width: 100%;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .3);
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.num::-webkit-outer-spin-button,
+.num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.num:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.field-hint {
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  line-height: 1.45;
+}
+
+/* ============================= RISULTATO ================================ */
+
+.panel-result {
+  border-top: 3px solid var(--cls);
+}
+
+.result-lines { display: flex; flex-direction: column; }
+
+.rline {
+  padding: 11px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, .09);
+}
+
+.rline:first-child { padding-top: 0; }
+.rline:last-child  { border-bottom: 0; padding-bottom: 4px; }
+
+.rline-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rline-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rline-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rline-expr {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.rline-note {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-dim);
+  line-height: 1.45;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 2px solid rgba(232, 163, 62, .35);
+}
+
+.total-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--gold);
+}
+
+.total-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-note {
+  margin: 9px 0 0;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+/* Moneta del gioco, resa come gettone dorato */
+.coin {
+  display: inline-block;
+  flex: none;
+  width: .6em;
+  height: .6em;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f6d06a, #d89b27);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .22);
+}
+
+/* ============================== STRUMENTI =============================== */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active { background: rgba(255, 255, 255, .1); }
+.btn-quiet  { color: var(--ink-dim); }
+
+.test-results { display: flex; flex-direction: column; gap: 7px; }
+
+.test-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.test-flag {
+  flex: none;
+  min-width: 46px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-align: center;
+}
+
+.is-pass .test-flag { background: rgba(76, 175, 110, .2); color: #7fd6a0; }
+.is-fail .test-flag { background: rgba(227, 6, 20, .22);  color: #ff8b90; }
+.is-fail .test-label { color: #ff8b90; }
+
+.test-label { color: rgba(255, 255, 255, .72); }
+
+.test-summary {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.foot {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .3);
+  text-align: center;
+}
+
+.foot p { margin: 0; }
+
+/* ====================== SCHERMI PIU' LARGHI (tablet) ==================== */
+
+@media (min-width: 520px) {
+  /* Il nome della politica e le sezioni stanno sulla stessa riga */
+  .policy {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    grid-template-areas: "num head secs";
+    align-items: center;
+    padding: 8px 10px 8px 0;
+  }
+
+  .policy-num { align-items: center; padding-top: 0; align-self: stretch; }
+  .policy-head { padding: 0; }
+  .policy-name { font-size: 13px; }
+  .policy-sections { grid-template-columns: repeat(3, 68px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

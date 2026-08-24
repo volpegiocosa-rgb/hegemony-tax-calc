@@ -1,0 +1,12 @@
+# Materiale ufficiale del gioco: regolamento, player aid e foto del tabellone.
+# Sono protetti da copyright di Hegemonic Project Games e il repository e' pubblico,
+# quindi restano solo in locale. L'app non li carica a runtime: servono da riferimento
+# durante lo sviluppo e sono citati nei commenti del codice.
+rulebook/
+
+# Impostazioni locali dell'ambiente
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
