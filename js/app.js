@@ -246,7 +246,14 @@
       main.appendChild(amount);
       row.appendChild(main);
 
-      row.appendChild(el('div', 'rline-expr', line.expr));
+      // La formula viene composta a token: ogni operando e' colorato in base
+      // alla provenienza (oro se l'hai inserito tu, verde acqua se lo calcola l'app).
+      var expr = el('div', 'rline-expr');
+      line.tokens.forEach(function (piece) {
+        var cls = piece.kind === 'op' ? 'tok-op' : 'tok tok-' + piece.src;
+        expr.appendChild(el('span', cls, piece.text));
+      });
+      row.appendChild(expr);
 
       line.notes.forEach(function (note) {
         row.appendChild(el('div', 'rline-note', t('note.' + note.id, note.data)));

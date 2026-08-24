@@ -13,6 +13,18 @@ Apri `index.html` in un browser. Nessuna build, nessuna dipendenza, funziona off
 Per averlo comodo sul telefono puoi servirlo da GitHub Pages
 (Settings → Pages → branch `main`, cartella `/`) e aggiungerlo alla schermata home.
 
+## Convenzione visiva
+
+Un solo codice colore attraversa tutta l'interfaccia:
+
+- **oro** = valori che imposti tu (classe, numeri digitati, sezioni delle politiche);
+- **verde acqua** = valori che ricava l'app (Tax Multiplier, importi di tabella, totali).
+
+Vale anche dentro le formule: in `2 × 5` il primo operando e' verde perche' viene dalla
+tabella Income Tax, il secondo e' oro perche' e' la Popolazione che hai inserito. I pannelli
+di input sono numerati e in primo piano, quelli di output sono incassati e marcati
+*calcolato*.
+
 ## Cosa calcola
 
 | Classe | Tasse |

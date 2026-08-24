@@ -15,23 +15,30 @@
     <button type="button" id="langToggle" class="lang-toggle" title="Language"></button>
   </header>
 
+  <!-- Legenda dei due linguaggi visivi usati in tutta la pagina:
+       oro = valori che imposta l'utente, verde acqua = valori calcolati dall'app -->
+  <div class="legend">
+    <span class="legend-item legend-in"><i></i><span data-i18n="legendYou"></span></span>
+    <span class="legend-item legend-out"><i></i><span data-i18n="legendApp"></span></span>
+  </div>
+
   <main class="wrap">
-  
-      <!-- ================= CLASSE ================= -->
-    <section class="panel">
-      <h2 class="panel-title" data-i18n="chooseClass"></h2>
+
+    <!-- ================= CLASSE (input) ================= -->
+    <section class="panel panel--input">
+      <h2 class="panel-title"><span data-i18n="chooseClass"></span></h2>
       <div id="classPicker" class="class-picker"></div>
     </section>
 
-    <!-- ================= INPUT ================= -->
-    <section class="panel">
-      <h2 class="panel-title" data-i18n="yourSituation"></h2>
+    <!-- ================= SITUAZIONE (input) ================= -->
+    <section class="panel panel--input">
+      <h2 class="panel-title"><span data-i18n="yourSituation"></span></h2>
       <div id="inputList" class="field-list"></div>
     </section>
 
-    <!-- ================= POLITICS TABLE ================= -->
-    <section class="panel">
-      <h2 class="panel-title" data-i18n="politicsTitle"></h2>
+    <!-- ================= POLITICS TABLE (input) ================= -->
+    <section class="panel panel--input">
+      <h2 class="panel-title"><span data-i18n="politicsTitle"></span></h2>
 
       <div class="axis">
         <span class="axis-end" data-i18n="socialism"></span>
@@ -41,19 +48,26 @@
 
       <div id="policyList" class="policy-list"></div>
 
-      <!-- Moltiplicatore Tasse: derivato dalle Policy 3/4/5 (Rulebook p.31) -->
-      <div class="tm">
+      <!-- Il Moltiplicatore non si imposta: discende dalle Policy 3/4/5 (Rulebook p.31).
+           Vive dentro il pannello delle politiche ma indossa la veste degli output. -->
+      <div class="tm computed">
         <div class="tm-head">
-          <span class="tm-label" data-i18n="taxMultiplier"></span>
+          <span class="tm-labels">
+            <span class="tm-label" data-i18n="taxMultiplier"></span>
+            <span class="flag-calc" data-i18n="computed"></span>
+          </span>
           <span class="tm-value" id="tmValue">5</span>
         </div>
         <div class="tm-formula" id="tmFormula"></div>
       </div>
     </section>
 
-    <!-- ================= RISULTATO ================= -->
-    <section class="panel panel-result">
-      <h2 class="panel-title" data-i18n="youOwe"></h2>
+    <!-- ================= RISULTATO (output) ================= -->
+    <section class="panel panel--output panel-result">
+      <h2 class="panel-title">
+        <span data-i18n="youOwe"></span>
+        <span class="flag-calc" data-i18n="computed"></span>
+      </h2>
       <div id="resultLines" class="result-lines"></div>
       <div class="total">
         <span class="total-label" data-i18n="total"></span>
@@ -67,8 +81,8 @@
       <button type="button" id="testBtn" class="btn btn-quiet" data-i18n="runCheck"></button>
     </div>
 
-    <section id="testPanel" class="panel panel-test" hidden>
-      <h2 class="panel-title" data-i18n="checkTitle"></h2>
+    <section id="testPanel" class="panel panel--output panel-test" hidden>
+      <h2 class="panel-title"><span data-i18n="checkTitle"></span></h2>
       <div id="testResults" class="test-results"></div>
     </section>
 

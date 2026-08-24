@@ -139,8 +139,16 @@
 
      Ritorna una struttura neutra rispetto alla lingua:
        { tm, lines: [{ id, expr, amount, notes: [...] }], total }
-     La UI traduce le etichette a partire da `id`; `expr` e' pura matematica.
+     La UI traduce le etichette a partire da `id`; i `tokens` sono pura matematica,
+     con l'indicazione di quali operandi arrivano dall'utente e quali dall'app.
      --------------------------------------------------------------------------- */
+  /* Ogni operando della formula porta con se' la propria provenienza:
+     'user' = valore digitato dall'utente, 'calc' = valore letto dalle tabelle o
+     derivato dalle politiche. La UI li colora di conseguenza, cosi' a colpo
+     d'occhio si vede quale parte del conto viene da te e quale dall'app. */
+  function tok(src, value) { return { kind: 'value', src: src, text: String(value) }; }
+  function op(symbol)      { return { kind: 'op', text: symbol }; }
+
   function compute(classId, policies, inputs) {
     var tm    = taxMultiplier(policies.taxation, policies.health, policies.education);
     var lines = [];
@@ -154,7 +162,7 @@
       var pop  = n(inputs.population);
       lines.push({
         id: 'incomeTax',
-        expr: rate + ' × ' + pop,
+        tokens: [tok('calc', rate), op('×'), tok('user', pop)],
         amount: rate * pop,
         notes: [{ id: 'rateFrom', data: { rate: rate, labor: policies.labor, taxation: policies.taxation } }]
       });
@@ -168,7 +176,7 @@
       var ext   = n(inputs.externalCompanies);
       lines.push({
         id: 'incomeTax',
-        expr: mRate + ' × ' + ext,
+        tokens: [tok('calc', mRate), op('×'), tok('user', ext)],
         amount: mRate * ext,
         notes: [{ id: 'rateFrom', data: { rate: mRate, labor: policies.labor, taxation: policies.taxation } }]
       });
@@ -176,7 +184,7 @@
       var mOwn = n(inputs.ownCompanies);
       lines.push({
         id: 'employmentTax',
-        expr: mOwn + ' × ' + tm,
+        tokens: [tok('user', mOwn), op('×'), tok('calc', tm)],
         amount: mOwn * tm,
         notes: []
       });
@@ -191,7 +199,7 @@
       var employment = cOwn * tm;
       lines.push({
         id: 'employmentTax',
-        expr: cOwn + ' × ' + tm,
+        tokens: [tok('user', cOwn), op('×'), tok('calc', tm)],
         amount: employment,
         notes: []
       });
@@ -202,7 +210,7 @@
       var bracket = corporateBracket(after);
       lines.push({
         id: 'corporateTax',
-        expr: bracket.label + ' → ' + policies.taxation,
+        tokens: [tok('calc', bracket.label), op('→'), tok('user', policies.taxation)],
         amount: bracket[policies.taxation],
         notes: [
           { id: 'revenueAfter', data: { revenue: revenue, employment: employment, after: after } },

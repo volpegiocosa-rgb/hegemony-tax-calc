@@ -15,7 +15,8 @@
   --line:      rgba(255, 255, 255, .08);
   --ink:       #efeae1;
   --ink-dim:   rgba(255, 255, 255, .46);
-  --gold:      #e8a33d;
+  --gold:      #e8a33d;   /* oro:        valori impostati dall'utente        */
+  --calc:      #5fd3b0;   /* verde acqua: valori calcolati dall'app          */
 
   --cls:       #e30614;   /* colore della classe selezionata, impostato da JS */
   --band:      #7d73a3;   /* colore della singola banda, impostato da JS      */
@@ -87,12 +88,46 @@ body {
   cursor: pointer;
 }
 
+/* =============================== LEGENDA ================================
+   Dichiara una volta sola la convenzione cromatica che regge tutta la pagina.
+   ====================================================================== */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 18px;
+  padding: 10px 14px 0;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: rgba(255, 255, 255, .42);
+}
+
+.legend-item i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.legend-in  i { background: rgba(232, 163, 62, .3);  box-shadow: inset 0 0 0 1px rgba(232, 163, 62, .65); }
+.legend-out i { background: rgba(95, 211, 176, .26); box-shadow: inset 0 0 0 1px rgba(95, 211, 176, .65); }
+
 /* ============================== IMPIANTO ================================= */
 
 .wrap {
   max-width: 560px;
   margin: 0 auto;
   padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+  counter-reset: step;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -105,13 +140,69 @@ body {
   padding: 14px;
 }
 
+/* I pannelli di input restano in primo piano e portano un numero di passo;
+   quelli di output sono incassati, freddi e marcati come calcolati. */
+.panel--output {
+  background: #121a22;
+  border-color: rgba(95, 211, 176, .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+
 .panel-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   margin: 0 0 12px;
   font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .16em;
   color: var(--gold);
+}
+
+.panel--output .panel-title { color: var(--calc); }
+
+/* Il numero del passo nasce da un contatore CSS: riordinando i pannelli
+   nell'HTML la numerazione si aggiorna da sola, senza toccare il codice. */
+.panel--input { counter-increment: step; }
+
+.panel-title::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.panel--input .panel-title::before {
+  content: counter(step);
+  background: rgba(232, 163, 62, .16);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(232, 163, 62, .35);
+}
+
+.panel--output .panel-title::before {
+  content: "=";
+  background: rgba(95, 211, 176, .14);
+  color: var(--calc);
+  box-shadow: inset 0 0 0 1px rgba(95, 211, 176, .32);
+}
+
+/* Etichetta "calcolato" in coda al titolo degli output */
+.flag-calc {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(95, 211, 176, .12);
+  color: var(--calc);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
 }
 
 /* ==================== TABELLA POLITICHE (Politics Table) ================= */
@@ -276,31 +367,41 @@ body {
 .tm {
   margin-top: 12px;
   padding: 11px 13px;
-  border: 1px solid rgba(232, 163, 62, .3);
+  border: 1px solid rgba(95, 211, 176, .26);
   border-radius: 12px;
-  background: rgba(0, 0, 0, .26);
+  background: rgba(0, 0, 0, .32);
 }
 
 .tm-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
+
+.tm-labels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tm-labels .flag-calc { margin-left: 0; }
 
 .tm-label {
   font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .13em;
-  color: var(--gold);
+  color: var(--calc);
 }
 
 .tm-value {
   font-size: 34px;
   font-weight: 800;
   line-height: 1;
-  color: #fff;
+  color: var(--calc);
   font-variant-numeric: tabular-nums;
 }
 
@@ -313,7 +414,7 @@ body {
 
 .tm-math {
   font-size: 13px;
-  color: rgba(255, 255, 255, .78);
+  color: rgba(95, 211, 176, .8);
   font-variant-numeric: tabular-nums;
 }
 
@@ -419,10 +520,10 @@ body {
 .num {
   width: 100%;
   height: 52px;
-  border: 1px solid rgba(255, 255, 255, .13);
+  border: 1px solid rgba(232, 163, 62, .3);
   border-radius: 10px;
   background: rgba(0, 0, 0, .3);
-  color: #fff;
+  color: #f0b45c;
   font: inherit;
   font-size: 22px;
   font-weight: 700;
@@ -483,11 +584,40 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* La formula si legge come una frase a due voci: gli operandi che hai inserito
+   tu sono oro, quelli che l'app ricava da tabelle e politiche sono verde acqua. */
 .rline-expr {
-  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.tok {
+  padding: 1px 8px;
+  border-radius: 6px;
   font-size: 13px;
-  color: var(--gold);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.tok-user {
+  background: rgba(232, 163, 62, .16);
+  color: #f0b45c;
+  box-shadow: inset 0 0 0 1px rgba(232, 163, 62, .34);
+}
+
+.tok-calc {
+  background: rgba(95, 211, 176, .13);
+  color: var(--calc);
+  box-shadow: inset 0 0 0 1px rgba(95, 211, 176, .3);
+}
+
+.tok-op {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .38);
 }
 
 .rline-note {
@@ -504,7 +634,7 @@ body {
   gap: 12px;
   margin-top: 14px;
   padding-top: 13px;
-  border-top: 2px solid rgba(232, 163, 62, .35);
+  border-top: 2px solid rgba(95, 211, 176, .3);
 }
 
 .total-label {
@@ -512,7 +642,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .14em;
-  color: var(--gold);
+  color: var(--calc);
 }
 
 .total-value {

@@ -12,6 +12,9 @@
 
     it: {
       appTitle: 'Hegemony · Tasse',
+      legendYou: 'Lo imposti tu',
+      legendApp: 'Lo calcola l’app',
+      computed: 'calcolato',
       politicsTitle: 'Tabella Politiche',
       socialism: 'Socialismo',
       neoliberalism: 'Neoliberismo',
@@ -72,6 +75,9 @@
 
     en: {
       appTitle: 'Hegemony · Taxes',
+      legendYou: 'You set it',
+      legendApp: 'The app works it out',
+      computed: 'computed',
       politicsTitle: 'Politics Table',
       socialism: 'Socialism',
       neoliberalism: 'Neoliberalism',
