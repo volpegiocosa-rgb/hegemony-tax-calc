@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16202b">
+  <meta name="description" content="Calcolatore delle tasse per il gioco da tavolo Hegemony: Lead Your Class to Victory">
+  <title>Hegemony · Tasse</title>
+  <style>
+/* =============================================================================
+   Hegemony Taxes Helper — foglio di stile
+
+   Palette ripresa dal tabellone e dal player aid ufficiale:
+     fondo scuro ardesia, accento oro, bande delle politiche nei colori stampati
+     (viola Mercato del Lavoro, magenta Tassazione, rosso Sanita', arancio
+     Istruzione) e classi in rosso / giallo / blu.
+   Impostazione mobile-first: tutto sta in una colonna, nessuno scorrimento
+   orizzontale, aree toccabili mai sotto i 48px.
+   ========================================================================== */
+
+:root {
+  --bg:        #141c25;
+  --bg-soft:   #1e2833;
+  --line:      rgba(255, 255, 255, .08);
+  --ink:       #efeae1;
+  --ink-dim:   rgba(255, 255, 255, .46);
+  --gold:      #e8a33d;   /* oro:        valori impostati dall'utente        */
+  --calc:      #5fd3b0;   /* verde acqua: valori calcolati dall'app          */
+
+  --cls:       #e30614;   /* colore della classe selezionata, impostato da JS */
+  --band:      #7d73a3;   /* colore della singola banda, impostato da JS      */
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image:
+    radial-gradient(120% 60% at 50% 0%, rgba(232, 163, 62, .07), transparent 60%);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ============================= INTESTAZIONE ============================== */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(10px);
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: rgba(20, 28, 37, .92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.brand-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f6d06a, #d89b27);
+  flex: none;
+}
+
+.lang-toggle {
+  flex: none;
+  min-width: 48px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+/* =============================== LEGENDA ================================
+   Dichiara una volta sola la convenzione cromatica che regge tutta la pagina.
+   ====================================================================== */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 18px;
+  padding: 10px 14px 0;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: rgba(255, 255, 255, .42);
+}
+
+.legend-item i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.legend-in  i { background: rgba(232, 163, 62, .3);  box-shadow: inset 0 0 0 1px rgba(232, 163, 62, .65); }
+.legend-out i { background: rgba(95, 211, 176, .26); box-shadow: inset 0 0 0 1px rgba(95, 211, 176, .65); }
+
+/* ============================== IMPIANTO ================================= */
+
+.wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+/* I pannelli di input restano in primo piano e portano un numero di passo;
+   quelli di output sono incassati, freddi e marcati come calcolati. */
+.panel--output {
+  background: #121a22;
+  border-color: rgba(95, 211, 176, .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--gold);
+}
+
+.panel--output .panel-title { color: var(--calc); }
+
+/* Il numero del passo nasce da un contatore CSS: riordinando i pannelli
+   nell'HTML la numerazione si aggiorna da sola, senza toccare il codice. */
+.panel--input { counter-increment: step; }
+
+.panel-title::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.panel--input .panel-title::before {
+  content: counter(step);
+  background: rgba(232, 163, 62, .16);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(232, 163, 62, .35);
+}
+
+.panel--output .panel-title::before {
+  content: "=";
+  background: rgba(95, 211, 176, .14);
+  color: var(--calc);
+  box-shadow: inset 0 0 0 1px rgba(95, 211, 176, .32);
+}
+
+/* Etichetta "calcolato" in coda al titolo degli output */
+.flag-calc {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(95, 211, 176, .12);
+  color: var(--calc);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+/* ==================== TABELLA POLITICHE (Politics Table) ================= */
+
+/* L'asse Socialismo -> Neoliberismo, come la linea tratteggiata sul tabellone */
+.axis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.axis-end {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: rgba(232, 163, 62, .85);
+  white-space: nowrap;
+}
+
+.axis-line {
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed rgba(232, 163, 62, .42);
+}
+
+.policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Una banda per politica: numero sul bordo, nome, tre sezioni A/B/C */
+.policy {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-areas:
+    "num head"
+    "num secs";
+  column-gap: 10px;
+  padding: 0 10px 10px 0;
+  border-radius: 12px;
+  background: var(--band);
+  overflow: hidden;
+  transition: filter .15s, opacity .15s;
+}
+
+.policy-num {
+  grid-area: num;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 9px;
+  background: rgba(0, 0, 0, .2);
+  font-size: 25px;
+  font-weight: 800;
+  font-style: italic;
+  color: rgba(255, 255, 255, .9);
+  line-height: 1;
+}
+
+.policy-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 9px 0 8px;
+}
+
+.policy-name {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: #fff;
+}
+
+/* Compare sulle Welfare Policy quando la Tassazione e' in C e non contano */
+.policy-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: rgba(255, 255, 255, .9);
+  background: rgba(0, 0, 0, .38);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.policy.is-muted {
+  filter: saturate(.28);
+  opacity: .6;
+}
+
+.policy-sections {
+  grid-area: secs;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+/* Ogni sezione e' uno slot scuro; quella attiva si illumina e riceve il marker */
+.sec {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .27);
+  color: rgba(255, 255, 255, .74);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s, color .12s, transform .08s, box-shadow .12s;
+}
+
+.sec:active { transform: scale(.97); }
+
+.sec-letter {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sec-sub {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: .72;
+  font-variant-numeric: tabular-nums;
+}
+
+.sec.is-on {
+  background: linear-gradient(180deg, #ffffff, #e8e2d6);
+  color: #151c24;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .5), 0 4px 10px rgba(0, 0, 0, .3);
+}
+
+.sec.is-on .sec-sub { opacity: .6; }
+
+/* Il segnalino cilindrico nero appoggiato sulla sezione, come sul tabellone */
+.sec.is-on::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 13px;
+  height: 17px;
+  border-radius: 50% / 26%;
+  background: linear-gradient(150deg, #5a5f66 0%, #2b2f35 45%, #0e1013 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .38);
+}
+
+/* ---------------------- Moltiplicatore Tasse ---------------------------- */
+
+.tm {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 1px solid rgba(95, 211, 176, .26);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .32);
+}
+
+.tm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tm-labels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tm-labels .flag-calc { margin-left: 0; }
+
+.tm-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--calc);
+}
+
+.tm-value {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--calc);
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 5px;
+}
+
+.tm-math {
+  font-size: 13px;
+  color: rgba(95, 211, 176, .8);
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-rule {
+  font-size: 11px;
+  color: var(--ink-dim);
+  line-height: 1.4;
+}
+
+/* ============================== CLASSE =================================== */
+
+.class-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.class-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+  color: rgba(255, 255, 255, .68);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s, border-color .12s, color .12s, transform .08s;
+}
+
+.class-btn:active { transform: scale(.99); }
+
+.class-chip {
+  flex: none;
+  width: 10px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--cls);
+  opacity: .45;
+  transition: opacity .12s;
+}
+
+.class-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.class-btn.is-on {
+  background: rgba(255, 255, 255, .07);
+  border-color: var(--cls);
+  color: #fff;
+}
+
+.class-btn.is-on .class-chip { opacity: 1; }
+.class-btn.is-on .class-name { font-weight: 700; }
+
+/* =============================== INPUT ================================== */
+
+.field-list { display: flex; flex-direction: column; }
+
+.field {
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.field:first-child { padding-top: 0; }
+.field:last-child  { padding-bottom: 0; border-bottom: 0; }
+
+.field-label {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 58px;
+  gap: 8px;
+}
+
+.step {
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .05);
+  color: #fff;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.step:active { background: rgba(255, 255, 255, .12); }
+
+.num {
+  width: 100%;
+  height: 52px;
+  border: 1px solid rgba(232, 163, 62, .3);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .3);
+  color: #f0b45c;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.num::-webkit-outer-spin-button,
+.num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.num:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.field-hint {
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  line-height: 1.45;
+}
+
+/* ============================= RISULTATO ================================ */
+
+.panel-result {
+  border-top: 3px solid var(--cls);
+}
+
+.result-lines { display: flex; flex-direction: column; }
+
+.rline {
+  padding: 11px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, .09);
+}
+
+.rline:first-child { padding-top: 0; }
+.rline:last-child  { border-bottom: 0; padding-bottom: 4px; }
+
+.rline-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rline-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rline-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La formula si legge come una frase a due voci: gli operandi che hai inserito
+   tu sono oro, quelli che l'app ricava da tabelle e politiche sono verde acqua. */
+.rline-expr {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.tok {
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tok-user {
+  background: rgba(232, 163, 62, .16);
+  color: #f0b45c;
+  box-shadow: inset 0 0 0 1px rgba(232, 163, 62, .34);
+}
+
+.tok-calc {
+  background: rgba(95, 211, 176, .13);
+  color: var(--calc);
+  box-shadow: inset 0 0 0 1px rgba(95, 211, 176, .3);
+}
+
+.tok-op {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .38);
+}
+
+.rline-note {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-dim);
+  line-height: 1.45;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 2px solid rgba(95, 211, 176, .3);
+}
+
+.total-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--calc);
+}
+
+.total-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-note {
+  margin: 9px 0 0;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+/* Moneta del gioco, resa come gettone dorato */
+.coin {
+  display: inline-block;
+  flex: none;
+  width: .6em;
+  height: .6em;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f6d06a, #d89b27);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .22);
+}
+
+/* ============================== STRUMENTI =============================== */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active { background: rgba(255, 255, 255, .1); }
+.btn-quiet  { color: var(--ink-dim); }
+
+.test-results { display: flex; flex-direction: column; gap: 7px; }
+
+.test-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.test-flag {
+  flex: none;
+  min-width: 46px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-align: center;
+}
+
+.is-pass .test-flag { background: rgba(76, 175, 110, .2); color: #7fd6a0; }
+.is-fail .test-flag { background: rgba(227, 6, 20, .22);  color: #ff8b90; }
+.is-fail .test-label { color: #ff8b90; }
+
+.test-label { color: rgba(255, 255, 255, .72); }
+
+.test-summary {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.foot {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .3);
+  text-align: center;
+}
+
+.foot p { margin: 0; }
+
+/* ====================== SCHERMI PIU' LARGHI (tablet) ==================== */
+
+@media (min-width: 520px) {
+  /* Il nome della politica e le sezioni stanno sulla stessa riga */
+  .policy {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    grid-template-areas: "num head secs";
+    align-items: center;
+    padding: 8px 10px 8px 0;
+  }
+
+  .policy-num { align-items: center; padding-top: 0; align-self: stretch; }
+  .policy-head { padding: 0; }
+  .policy-name { font-size: 13px; }
+  .policy-sections { grid-template-columns: repeat(3, 68px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <h1 class="brand"><span class="brand-dot"></span><span data-i18n="appTitle">Hegemony · Tasse</span></h1>
+    <button type="button" id="langToggle" class="lang-toggle" title="Language"></button>
+  </header>
+
+  <!-- Legenda dei due linguaggi visivi usati in tutta la pagina:
+       oro = valori che imposta l'utente, verde acqua = valori calcolati dall'app -->
+  <div class="legend">
+    <span class="legend-item legend-in"><i></i><span data-i18n="legendYou"></span></span>
+    <span class="legend-item legend-out"><i></i><span data-i18n="legendApp"></span></span>
+  </div>
+
+  <main class="wrap">
+
+    <!-- ================= CLASSE (input) ================= -->
+    <section class="panel panel--input">
+      <h2 class="panel-title"><span data-i18n="chooseClass"></span></h2>
+      <div id="classPicker" class="class-picker"></div>
+    </section>
+
+    <!-- ================= SITUAZIONE (input) ================= -->
+    <section class="panel panel--input">
+      <h2 class="panel-title"><span data-i18n="yourSituation"></span></h2>
+      <div id="inputList" class="field-list"></div>
+    </section>
+
+    <!-- ================= POLITICS TABLE (input) ================= -->
+    <section class="panel panel--input">
+      <h2 class="panel-title"><span data-i18n="politicsTitle"></span></h2>
+
+      <div class="axis">
+        <span class="axis-end" data-i18n="socialism"></span>
+        <span class="axis-line"></span>
+        <span class="axis-end" data-i18n="neoliberalism"></span>
+      </div>
+
+      <div id="policyList" class="policy-list"></div>
+
+      <!-- Il Moltiplicatore non si imposta: discende dalle Policy 3/4/5 (Rulebook p.31).
+           Vive dentro il pannello delle politiche ma indossa la veste degli output. -->
+      <div class="tm computed">
+        <div class="tm-head">
+          <span class="tm-labels">
+            <span class="tm-label" data-i18n="taxMultiplier"></span>
+            <span class="flag-calc" data-i18n="computed"></span>
+          </span>
+          <span class="tm-value" id="tmValue">5</span>
+        </div>
+        <div class="tm-formula" id="tmFormula"></div>
+      </div>
+    </section>
+
+    <!-- ================= RISULTATO (output) ================= -->
+    <section class="panel panel--output panel-result">
+      <h2 class="panel-title">
+        <span data-i18n="youOwe"></span>
+        <span class="flag-calc" data-i18n="computed"></span>
+      </h2>
+      <div id="resultLines" class="result-lines"></div>
+      <div class="total">
+        <span class="total-label" data-i18n="total"></span>
+        <span class="total-value"><span id="totalValue">0</span><i class="coin"></i></span>
+      </div>
+      <p class="total-note" data-i18n="paidToState"></p>
+    </section>
+
+    <div class="toolbar">
+      <button type="button" id="resetBtn" class="btn" data-i18n="reset"></button>
+      <button type="button" id="testBtn" class="btn btn-quiet" data-i18n="runCheck"></button>
+    </div>
+
+    <section id="testPanel" class="panel panel--output panel-test" hidden>
+      <h2 class="panel-title"><span data-i18n="checkTitle"></span></h2>
+      <div id="testResults" class="test-results"></div>
+    </section>
+
+    <footer class="foot">
+      <p data-i18n="footer"></p>
+    </footer>
+
+  </main>
+
+  <script>
+/* =============================================================================
+   Hegemony Taxes Helper — motore di calcolo (nessuna dipendenza dalla UI)
+
+   Tutti i valori provengono dal regolamento ufficiale "Hegemony: Lead Your Class
+   to Victory" v1.2 (cartella `rulebook/`) e sono verificati contro il
+   "Phases & Actions Aid" v1.0.  Ogni tabella riporta la pagina di riferimento.
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ---------------------------------------------------------------------------
+     TABELLA INCOME TAX — Rulebook p.17 (Working Class) e p.25 (Middle Class)
+
+     E' la stessa identica tabella per entrambe le classi.
+     Riga    = Labor Market   (Policy 2)
+     Colonna = Taxation       (Policy 3)
+
+     Working Class : importo x Popolazione
+     Middle Class  : importo x n. di aziende ALTRUI in cui ha Worker
+     --------------------------------------------------------------------------- */
+  var INCOME_TAX = {
+    A: { A: 7, B: 6, C: 5 },
+    B: { A: 4, B: 4, C: 4 },
+    C: { A: 1, B: 2, C: 3 }
+  };
+
+  /* ---------------------------------------------------------------------------
+     TABELLA CORPORATE TAX — Rulebook p.20 (Capitalist Class)
+
+     Si applica al Revenue RIMASTO dopo aver pagato l'Employment Tax.
+     La tabella ufficiale parte dallo scaglione 5-9: sotto 5 non si paga nulla,
+     quindi il primo scaglione (0-4) vale 0 in tutte e tre le sezioni.
+     --------------------------------------------------------------------------- */
+  var CORPORATE_TAX = [
+    { min:   0, max:      4, label: '0-4',     A:   0, B:   0, C:  0 },
+    { min:   5, max:      9, label: '5-9',     A:   1, B:   2, C:  2 },
+    { min:  10, max:     24, label: '10-24',   A:   5, B:   5, C:  4 },
+    { min:  25, max:     49, label: '25-49',   A:  12, B:  10, C:  7 },
+    { min:  50, max:     99, label: '50-99',   A:  24, B:  15, C: 10 },
+    { min: 100, max:    199, label: '100-199', A:  40, B:  30, C: 20 },
+    { min: 200, max:    299, label: '200-299', A: 100, B:  70, C: 40 },
+    { min: 300, max: Infinity, label: '300+',  A: 160, B: 120, C: 60 }
+  ];
+
+  /* ---------------------------------------------------------------------------
+     TAX MULTIPLIER — Rulebook p.31
+
+     Policy 3 (Taxation) fissa il valore base E decide come pesano i modificatori
+     delle Policy 4 (Welfare: Sanita') e 5 (Welfare: Istruzione):
+        Taxation A -> base 3, modificatori RADDOPPIATI  (fattore x2)
+        Taxation B -> base 2, modificatori NORMALI      (fattore x1)
+        Taxation C -> base 1, modificatori IGNORATI     (fattore x0)
+
+     Ciascuna Welfare Policy contribuisce +2 in sezione A, +1 in B, +0 in C.
+
+     Verifica sul regolamento:
+       setup iniziale 3A/4B/5C  ->  3 + 2*(1+0) = 5   (p.8: "Tax Multiplier marker on 5")
+       esempio 2      3B/4A/5A  ->  2 + 1*(2+2) = 6   (p.31)
+     --------------------------------------------------------------------------- */
+  var TM_BASE   = { A: 3, B: 2, C: 1 };
+  var TM_FACTOR = { A: 2, B: 1, C: 0 };
+  var TM_MOD    = { A: 2, B: 1, C: 0 };
+
+  /** Scompone il calcolo del Tax Multiplier, per poterlo mostrare passo passo. */
+  function tmBreakdown(taxation, health, education) {
+    var base   = TM_BASE[taxation];
+    var factor = TM_FACTOR[taxation];
+    var modH   = TM_MOD[health];
+    var modE   = TM_MOD[education];
+    return {
+      base: base,
+      factor: factor,
+      modHealth: modH,
+      modEducation: modE,
+      appliedHealth: modH * factor,
+      appliedEducation: modE * factor,
+      ignored: factor === 0,   // Taxation in C: i modificatori non contano
+      doubled: factor === 2,   // Taxation in A: i modificatori valgono il doppio
+      total: base + factor * (modH + modE)
+    };
+  }
+
+  function taxMultiplier(taxation, health, education) {
+    return tmBreakdown(taxation, health, education).total;
+  }
+
+  /** Importo unitario di Income Tax per la coppia di Policy correnti. */
+  function incomeRate(labor, taxation) {
+    return INCOME_TAX[labor][taxation];
+  }
+
+  /** Scaglione di Corporate Tax in cui cade un dato Revenue. */
+  function corporateBracket(revenue) {
+    var v = Math.max(0, Math.floor(revenue || 0));
+    for (var i = 0; i < CORPORATE_TAX.length; i++) {
+      if (v >= CORPORATE_TAX[i].min && v <= CORPORATE_TAX[i].max) return CORPORATE_TAX[i];
+    }
+    return CORPORATE_TAX[CORPORATE_TAX.length - 1];
+  }
+
+  function corporateTax(revenue, taxation) {
+    return corporateBracket(revenue)[taxation];
+  }
+
+  /* ---------------------------------------------------------------------------
+     CAMPI DI INPUT RICHIESTI DA CIASCUNA CLASSE
+
+     `step` e' l'incremento dei pulsanti +/-: 1 per i conteggi, 5 per il Revenue
+     (al tavolo il Revenue si muove a decine, non a unita').
+     --------------------------------------------------------------------------- */
+  var CLASSES = {
+    working: {
+      id: 'working',
+      color: '#E30614',                       // rosso Working Class (player aid)
+      fields: [
+        { id: 'population', step: 1 }
+      ]
+    },
+    middle: {
+      id: 'middle',
+      color: '#FDC300',                       // giallo Middle Class (player aid)
+      fields: [
+        { id: 'externalCompanies', step: 1 },
+        { id: 'ownCompanies',      step: 1 }
+      ]
+    },
+    capitalist: {
+      id: 'capitalist',
+      color: '#0081C9',                       // blu Capitalist Class (player aid)
+      fields: [
+        { id: 'ownCompanies', step: 1 },
+        { id: 'revenue',      step: 5 }
+      ]
+    }
+  };
+
+  /* ---------------------------------------------------------------------------
+     CALCOLO COMPLETO
+
+     Ritorna una struttura neutra rispetto alla lingua:
+       { tm, lines: [{ id, expr, amount, notes: [...] }], total }
+     La UI traduce le etichette a partire da `id`; i `tokens` sono pura matematica,
+     con l'indicazione di quali operandi arrivano dall'utente e quali dall'app.
+     --------------------------------------------------------------------------- */
+  /* Ogni operando della formula porta con se' la propria provenienza:
+     'user' = valore digitato dall'utente, 'calc' = valore letto dalle tabelle o
+     derivato dalle politiche. La UI li colora di conseguenza, cosi' a colpo
+     d'occhio si vede quale parte del conto viene da te e quale dall'app. */
+  function tok(src, value) { return { kind: 'value', src: src, text: String(value) }; }
+  function op(symbol)      { return { kind: 'op', text: symbol }; }
+
+  function compute(classId, policies, inputs) {
+    var tm    = taxMultiplier(policies.taxation, policies.health, policies.education);
+    var lines = [];
+
+    var n = function (x) { return Math.max(0, Math.floor(Number(x) || 0)); };
+
+    if (classId === 'working') {
+      /* Rulebook p.17 — l'unica tassa della Working Class.
+         Importo da tabella x Popolazione. */
+      var rate = incomeRate(policies.labor, policies.taxation);
+      var pop  = n(inputs.population);
+      lines.push({
+        id: 'incomeTax',
+        tokens: [tok('calc', rate), op('×'), tok('user', pop)],
+        amount: rate * pop,
+        notes: [{ id: 'rateFrom', data: { rate: rate, labor: policies.labor, taxation: policies.taxation } }]
+      });
+    }
+
+    if (classId === 'middle') {
+      /* Rulebook p.25 — due tasse distinte.
+         1) Income Tax : importo da tabella x aziende ALTRUI in cui hai Worker
+            (aziende della Capitalist Class e Public Companies, non le tue). */
+      var mRate = incomeRate(policies.labor, policies.taxation);
+      var ext   = n(inputs.externalCompanies);
+      lines.push({
+        id: 'incomeTax',
+        tokens: [tok('calc', mRate), op('×'), tok('user', ext)],
+        amount: mRate * ext,
+        notes: [{ id: 'rateFrom', data: { rate: mRate, labor: policies.labor, taxation: policies.taxation } }]
+      });
+      /* 2) Employment Tax : aziende PROPRIE operative x Tax Multiplier. */
+      var mOwn = n(inputs.ownCompanies);
+      lines.push({
+        id: 'employmentTax',
+        tokens: [tok('user', mOwn), op('×'), tok('calc', tm)],
+        amount: mOwn * tm,
+        notes: []
+      });
+    }
+
+    if (classId === 'capitalist') {
+      /* Rulebook p.20 — due tasse, e l'ORDINE conta.
+         1) Employment Tax : aziende operative x Tax Multiplier.
+            Le aziende automated contano anche senza Worker; quelle normali
+            senza Worker non sono operative e non contano. */
+      var cOwn = n(inputs.ownCompanies);
+      var employment = cOwn * tm;
+      lines.push({
+        id: 'employmentTax',
+        tokens: [tok('user', cOwn), op('×'), tok('calc', tm)],
+        amount: employment,
+        notes: []
+      });
+      /* 2) Corporate Tax : si guarda il Revenue RIMASTO dopo aver pagato
+            l'Employment Tax, poi si legge lo scaglione nella tabella. */
+      var revenue = n(inputs.revenue);
+      var after   = Math.max(0, revenue - employment);
+      var bracket = corporateBracket(after);
+      lines.push({
+        id: 'corporateTax',
+        tokens: [tok('calc', bracket.label), op('→'), tok('user', policies.taxation)],
+        amount: bracket[policies.taxation],
+        notes: [
+          { id: 'revenueAfter', data: { revenue: revenue, employment: employment, after: after } },
+          { id: 'bracket',      data: { bracket: bracket.label, taxation: policies.taxation } }
+        ]
+      });
+    }
+
+    var total = lines.reduce(function (s, l) { return s + l.amount; }, 0);
+    return { tm: tm, lines: lines, total: total };
+  }
+
+  global.HTRules = {
+    INCOME_TAX: INCOME_TAX,
+    CORPORATE_TAX: CORPORATE_TAX,
+    CLASSES: CLASSES,
+    TM_BASE: TM_BASE,
+    TM_FACTOR: TM_FACTOR,
+    TM_MOD: TM_MOD,
+    tmBreakdown: tmBreakdown,
+    taxMultiplier: taxMultiplier,
+    incomeRate: incomeRate,
+    corporateBracket: corporateBracket,
+    corporateTax: corporateTax,
+    compute: compute
+  };
+
+})(window);
+
+  </script>
+  <script>
+/* =============================================================================
+   Hegemony Taxes Helper — dizionario IT / EN
+
+   La lingua di default viene dedotta da navigator.language: se il browser e'
+   italiano l'app parte in italiano, altrimenti in inglese. Il toggle in alto a
+   destra sovrascrive la scelta e viene ricordato in localStorage.
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var DICT = {
+
+    it: {
+      appTitle: 'Hegemony · Tasse',
+      legendYou: 'Lo imposti tu',
+      legendApp: 'Lo calcola l’app',
+      computed: 'calcolato',
+      politicsTitle: 'Tabella Politiche',
+      socialism: 'Socialismo',
+      neoliberalism: 'Neoliberismo',
+
+      'policy.labor':     'Mercato del Lavoro',
+      'policy.taxation':  'Tassazione',
+      'policy.health':    'Welfare: Sanità e Sussidi',
+      'policy.education': 'Welfare: Istruzione',
+
+      taxMultiplier: 'Moltiplicatore Tasse',
+      'tm.base': 'base',
+      'tm.doubled': 'Tassazione in A: i modificatori Welfare valgono il doppio',
+      'tm.normal': 'Tassazione in B: i modificatori Welfare valgono normali',
+      'tm.ignored': 'Tassazione in C: i modificatori Welfare non contano',
+      'tm.ignoredBadge': 'ignorata',
+
+      chooseClass: 'La tua classe',
+      'class.working':    'Classe Lavoratrice',
+      'class.middle':     'Classe Media',
+      'class.capitalist': 'Classe Capitalista',
+
+      yourSituation: 'La tua situazione',
+      'field.population':        'Popolazione',
+      'field.population.hint':   'I tuoi Worker totali, occupati e disoccupati.',
+      'field.externalCompanies': 'Aziende altrui con tuoi Worker',
+      'field.externalCompanies.hint': 'Aziende della Classe Capitalista e Public Companies. Non contare le tue.',
+      'field.ownCompanies':      'Tue aziende operative',
+      'field.ownCompanies.hint': 'Le automated contano anche senza Worker; quelle normali senza Worker no.',
+      'field.revenue':           'Revenue sul tabellone',
+      'field.revenue.hint':      'Quanto hai adesso nell’area Revenue, prima di pagare qualsiasi tassa.',
+
+      youOwe: 'Quanto paghi',
+      'line.incomeTax':     'Income Tax',
+      'line.employmentTax': 'Employment Tax',
+      'line.corporateTax':  'Corporate Tax',
+      'note.rateFrom':      'Tabella Income Tax: Lavoro {labor} × Tassazione {taxation} = {rate} a testa',
+      'note.revenueAfter':  'Revenue {revenue} − Employment Tax {employment} = {after}',
+      'note.bracket':       'Scaglione {bracket}, colonna {taxation}',
+      total: 'Totale',
+      paidToState: 'Le tasse vanno nel Tesoro dello Stato, non nella Riserva.',
+
+      reset: 'Azzera i valori',
+      runCheck: 'Verifica sugli esempi del manuale',
+      checkTitle: 'Verifica',
+      'check.pass': 'OK',
+      'check.fail': 'ERRORE',
+      'check.summary': '{passed} su {total} verifiche superate.',
+      'check.setup':    'Moltiplicatore a inizio partita (3A/4B/5C) = 5',
+      'check.tmEx2':    'Esempio p.31 (3B/4A/5A) = 6',
+      'check.jim':      'Jim, Classe Lavoratrice (p.17): Lavoro C, Tassazione B, Pop. 5 = 10',
+      'check.mikeEmp':  'Mike, Employment Tax (p.20): 7 aziende × moltiplicatore 6 = 42',
+      'check.mikeCorp': 'Mike, Corporate Tax (p.20): Revenue 81, Tassazione A = 24',
+      'check.claireInc':'Claire, Income Tax (p.25): Lavoro A, Tassazione C, 3 aziende = 15',
+      'check.claireEmp':'Claire, Employment Tax (p.25): 6 aziende × moltiplicatore 5 = 30',
+
+      footer: 'Calcoli tratti dal regolamento ufficiale v1.2 (pp. 17, 20, 25, 31). App non ufficiale, non affiliata a Hegemonic Project Games.'
+    },
+
+    en: {
+      appTitle: 'Hegemony · Taxes',
+      legendYou: 'You set it',
+      legendApp: 'The app works it out',
+      computed: 'computed',
+      politicsTitle: 'Politics Table',
+      socialism: 'Socialism',
+      neoliberalism: 'Neoliberalism',
+
+      'policy.labor':     'Labor Market',
+      'policy.taxation':  'Taxation',
+      'policy.health':    'Welfare: Health & Benefits',
+      'policy.education': 'Welfare: Education',
+
+      taxMultiplier: 'Tax Multiplier',
+      'tm.base': 'base',
+      'tm.doubled': 'Taxation in A: Welfare modifiers are doubled',
+      'tm.normal': 'Taxation in B: Welfare modifiers count as normal',
+      'tm.ignored': 'Taxation in C: Welfare modifiers are ignored',
+      'tm.ignoredBadge': 'ignored',
+
+      chooseClass: 'Your class',
+      'class.working':    'Working Class',
+      'class.middle':     'Middle Class',
+      'class.capitalist': 'Capitalist Class',
+
+      yourSituation: 'Your situation',
+      'field.population':        'Population',
+      'field.population.hint':   'All your Workers, employed and unemployed.',
+      'field.externalCompanies': 'Other players’ Companies with your Workers',
+      'field.externalCompanies.hint': 'Capitalist Class Companies and Public Companies. Do not count your own.',
+      'field.ownCompanies':      'Your operational Companies',
+      'field.ownCompanies.hint': 'Automated ones count even with no Workers; regular ones without Workers do not.',
+      'field.revenue':           'Revenue on your board',
+      'field.revenue.hint':      'What sits in your Revenue area right now, before paying any tax.',
+
+      youOwe: 'What you owe',
+      'line.incomeTax':     'Income Tax',
+      'line.employmentTax': 'Employment Tax',
+      'line.corporateTax':  'Corporate Tax',
+      'note.rateFrom':      'Income Tax table: Labor {labor} × Taxation {taxation} = {rate} each',
+      'note.revenueAfter':  'Revenue {revenue} − Employment Tax {employment} = {after}',
+      'note.bracket':       'Bracket {bracket}, column {taxation}',
+      total: 'Total',
+      paidToState: 'Tax money goes to the State Treasury, not back to the Supply.',
+
+      reset: 'Clear values',
+      runCheck: 'Check against rulebook examples',
+      checkTitle: 'Check',
+      'check.pass': 'OK',
+      'check.fail': 'FAILED',
+      'check.summary': '{passed} of {total} checks passed.',
+      'check.setup':    'Multiplier at setup (3A/4B/5C) = 5',
+      'check.tmEx2':    'Example p.31 (3B/4A/5A) = 6',
+      'check.jim':      'Jim, Working Class (p.17): Labor C, Taxation B, Pop. 5 = 10',
+      'check.mikeEmp':  'Mike, Employment Tax (p.20): 7 Companies × multiplier 6 = 42',
+      'check.mikeCorp': 'Mike, Corporate Tax (p.20): Revenue 81, Taxation A = 24',
+      'check.claireInc':'Claire, Income Tax (p.25): Labor A, Taxation C, 3 Companies = 15',
+      'check.claireEmp':'Claire, Employment Tax (p.25): 6 Companies × multiplier 5 = 30',
+
+      footer: 'Figures taken from the official rulebook v1.2 (pp. 17, 20, 25, 31). Unofficial app, not affiliated with Hegemonic Project Games.'
+    }
+  };
+
+  /** Traduce una chiave, sostituendo i segnaposto {nome} con i valori passati. */
+  function t(lang, key, data) {
+    var table = DICT[lang] || DICT.en;
+    var s = table[key];
+    if (s === undefined) s = (DICT.en[key] !== undefined ? DICT.en[key] : key);
+    if (!data) return s;
+    return s.replace(/\{(\w+)\}/g, function (m, name) {
+      return data[name] !== undefined ? data[name] : m;
+    });
+  }
+
+  /** Lingua di partenza: italiano solo se il browser dichiara l'italiano. */
+  function detect() {
+    var langs = navigator.languages || [navigator.language || 'en'];
+    for (var i = 0; i < langs.length; i++) {
+      if (String(langs[i]).toLowerCase().indexOf('it') === 0) return 'it';
+    }
+    return 'en';
+  }
+
+  global.HTI18n = { DICT: DICT, t: t, detect: detect };
+
+})(window);
+
+  </script>
+  <script>
+/* =============================================================================
+   Hegemony Taxes Helper — stato, rendering e interazione
+
+   Il selettore delle politiche riproduce la Politics Table del tabellone:
+   una banda colorata per policy, il numero grande sul bordo sinistro, le tre
+   sezioni A/B/C come slot toccabili e un marker cilindrico nero sulla sezione
+   attiva. I colori sono campionati dal tabellone e dal player aid ufficiale.
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var R  = global.HTRules;
+  var I  = global.HTI18n;
+  var STORE_KEY = 'htaxes.v1';
+  var SECTIONS = ['A', 'B', 'C'];
+
+  /* ---------------------------------------------------------------------------
+     LE QUATTRO POLITICHE CHE INFLUENZANO LE TASSE
+
+     Sul tabellone ce ne sono 7, ma solo queste entrano nei calcoli fiscali:
+       2 Labor Market  -> riga della tabella Income Tax
+       3 Taxation      -> colonna della tabella Income Tax + base moltiplicatore
+       4 Welfare Sanita'    -> modificatore del moltiplicatore
+       5 Welfare Istruzione -> modificatore del moltiplicatore
+     Le altre (Fiscal Policy, Foreign Trade, Immigration) non producono tasse.
+     --------------------------------------------------------------------------- */
+  var POLICIES = [
+    { key: 'labor',     num: 2, color: '#7D73A3' },   // viola   (tabellone / player aid)
+    { key: 'taxation',  num: 3, color: '#B15098' },   // magenta (tabellone / player aid)
+    { key: 'health',    num: 4, color: '#CE3B3B' },   // rosso   (tabellone)
+    { key: 'education', num: 5, color: '#E09B33' }    // arancio (tabellone)
+  ];
+
+  /* Stato iniziale = disposizione dei marker a inizio partita (Rulebook p.8):
+     Tassazione A, Sanita' B, Istruzione C, che danno moltiplicatore 5. */
+  var state = {
+    lang: 'it',
+    cls: 'working',
+    policies: { labor: 'B', taxation: 'A', health: 'B', education: 'C' },
+    inputs: { population: 0, externalCompanies: 0, ownCompanies: 0, revenue: 0 }
+  };
+
+  var renderedSignature = null;   // per non ricostruire gli input mentre si digita
+
+  /* ========================= PERSISTENZA =================================== */
+  /* Vengono ricordate lingua, politiche e classe: restano stabili per tutta la
+     partita. I valori numerici no: cambiano ogni round e ripartono da zero. */
+
+  function load() {
+    state.lang = I.detect();
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (saved.lang === 'it' || saved.lang === 'en') state.lang = saved.lang;
+      if (saved.cls && R.CLASSES[saved.cls]) state.cls = saved.cls;
+      if (saved.policies) {
+        Object.keys(state.policies).forEach(function (k) {
+          if (SECTIONS.indexOf(saved.policies[k]) !== -1) state.policies[k] = saved.policies[k];
+        });
+      }
+    } catch (e) { /* storage non disponibile: si prosegue con i default */ }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        lang: state.lang, cls: state.cls, policies: state.policies
+      }));
+    } catch (e) { /* modalita' privata o storage pieno: non e' un problema */ }
+  }
+
+  /* ========================= UTILITY ======================================= */
+
+  function t(key, data) { return I.t(state.lang, key, data); }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function coin() { return el('i', 'coin'); }
+
+  /* ========================= POLITICHE ===================================== */
+
+  /* Etichetta secondaria di ogni sezione: dice a colpo d'occhio cosa comporta
+     quella sezione per le tasse, esattamente come le icone sul tabellone. */
+  function sectionSub(policyKey, section) {
+    if (policyKey === 'labor') {
+      return { A: 'L3', B: 'L2+', C: 'L1+' }[section];      // salario minimo consentito
+    }
+    if (policyKey === 'taxation') {
+      return t('tm.base') + ' ' + R.TM_BASE[section];        // base del moltiplicatore
+    }
+    // Welfare: il contributo al moltiplicatore dipende dalla Tassazione corrente
+    var applied = R.TM_MOD[section] * R.TM_FACTOR[state.policies.taxation];
+    return '+' + applied;
+  }
+
+  function buildPolicies() {
+    var list = document.getElementById('policyList');
+    list.innerHTML = '';
+
+    POLICIES.forEach(function (p) {
+      var band = el('div', 'policy');
+      band.style.setProperty('--band', p.color);
+      band.dataset.policy = p.key;
+
+      band.appendChild(el('div', 'policy-num', String(p.num)));
+
+      var head = el('div', 'policy-head');
+      head.appendChild(el('span', 'policy-name', t('policy.' + p.key)));
+      // Le Welfare Policy non contano quando la Tassazione e' in sezione C
+      var muted = (p.key === 'health' || p.key === 'education') && state.policies.taxation === 'C';
+      if (muted) head.appendChild(el('span', 'policy-badge', t('tm.ignoredBadge')));
+      band.classList.toggle('is-muted', muted);
+      band.appendChild(head);
+
+      var group = el('div', 'policy-sections');
+      group.setAttribute('role', 'radiogroup');
+      group.setAttribute('aria-label', t('policy.' + p.key));
+
+      SECTIONS.forEach(function (s) {
+        var on = state.policies[p.key] === s;
+        var btn = el('button', 'sec' + (on ? ' is-on' : ''));
+        btn.type = 'button';
+        btn.dataset.policy = p.key;
+        btn.dataset.section = s;
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', on ? 'true' : 'false');
+        btn.appendChild(el('span', 'sec-letter', s));
+        btn.appendChild(el('span', 'sec-sub', sectionSub(p.key, s)));
+        group.appendChild(btn);
+      });
+
+      band.appendChild(group);
+      list.appendChild(band);
+    });
+  }
+
+  function renderTaxMultiplier() {
+    var b = R.tmBreakdown(state.policies.taxation, state.policies.health, state.policies.education);
+    document.getElementById('tmValue').textContent = b.total;
+
+    var parts = t('tm.base') + ' ' + b.base;
+    if (!b.ignored) {
+      parts += ' + ' + b.appliedHealth + ' + ' + b.appliedEducation;
+    }
+    parts += ' = ' + b.total;
+
+    var rule = b.ignored ? t('tm.ignored') : (b.doubled ? t('tm.doubled') : t('tm.normal'));
+    var box  = document.getElementById('tmFormula');
+    box.innerHTML = '';
+    box.appendChild(el('span', 'tm-math', parts));
+    box.appendChild(el('span', 'tm-rule', rule));
+  }
+
+  /* ========================= CLASSE ======================================== */
+
+  function buildClassPicker() {
+    var box = document.getElementById('classPicker');
+    box.innerHTML = '';
+    ['working', 'middle', 'capitalist'].forEach(function (id) {
+      var on  = state.cls === id;
+      var btn = el('button', 'class-btn' + (on ? ' is-on' : ''));
+      btn.type = 'button';
+      btn.dataset.cls = id;
+      btn.style.setProperty('--cls', R.CLASSES[id].color);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.appendChild(el('span', 'class-chip'));
+      btn.appendChild(el('span', 'class-name', t('class.' + id)));
+      box.appendChild(btn);
+    });
+  }
+
+  /* ========================= INPUT ========================================= */
+
+  function buildInputs() {
+    var box = document.getElementById('inputList');
+    box.innerHTML = '';
+
+    R.CLASSES[state.cls].fields.forEach(function (f) {
+      var wrap = el('div', 'field');
+
+      var label = el('label', 'field-label', t('field.' + f.id));
+      label.setAttribute('for', 'in-' + f.id);
+      wrap.appendChild(label);
+
+      var stepper = el('div', 'stepper');
+
+      var minus = el('button', 'step', '−');
+      minus.type = 'button';
+      minus.dataset.field = f.id;
+      minus.dataset.delta = String(-f.step);
+      minus.setAttribute('aria-label', '-' + f.step);
+
+      var input = document.createElement('input');
+      input.className = 'num';
+      input.id = 'in-' + f.id;
+      input.type = 'number';
+      input.inputMode = 'numeric';
+      input.min = '0';
+      input.step = String(f.step);
+      input.value = String(state.inputs[f.id]);
+      input.dataset.field = f.id;
+
+      var plus = el('button', 'step', '+');
+      plus.type = 'button';
+      plus.dataset.field = f.id;
+      plus.dataset.delta = String(f.step);
+      plus.setAttribute('aria-label', '+' + f.step);
+
+      stepper.appendChild(minus);
+      stepper.appendChild(input);
+      stepper.appendChild(plus);
+      wrap.appendChild(stepper);
+
+      wrap.appendChild(el('p', 'field-hint', t('field.' + f.id + '.hint')));
+      box.appendChild(wrap);
+    });
+  }
+
+  function syncInputValues() {
+    R.CLASSES[state.cls].fields.forEach(function (f) {
+      var node = document.getElementById('in-' + f.id);
+      if (node) node.value = String(state.inputs[f.id]);
+    });
+  }
+
+  /* ========================= RISULTATO ===================================== */
+
+  function renderResult() {
+    var out = R.compute(state.cls, state.policies, state.inputs);
+    var box = document.getElementById('resultLines');
+    box.innerHTML = '';
+
+    out.lines.forEach(function (line) {
+      var row = el('div', 'rline');
+
+      var main = el('div', 'rline-main');
+      main.appendChild(el('span', 'rline-name', t('line.' + line.id)));
+      var amount = el('span', 'rline-amount', String(line.amount));
+      amount.appendChild(coin());
+      main.appendChild(amount);
+      row.appendChild(main);
+
+      // La formula viene composta a token: ogni operando e' colorato in base
+      // alla provenienza (oro se l'hai inserito tu, verde acqua se lo calcola l'app).
+      var expr = el('div', 'rline-expr');
+      line.tokens.forEach(function (piece) {
+        var cls = piece.kind === 'op' ? 'tok-op' : 'tok tok-' + piece.src;
+        expr.appendChild(el('span', cls, piece.text));
+      });
+      row.appendChild(expr);
+
+      line.notes.forEach(function (note) {
+        row.appendChild(el('div', 'rline-note', t('note.' + note.id, note.data)));
+      });
+
+      box.appendChild(row);
+    });
+
+    document.getElementById('totalValue').textContent = out.total;
+    document.querySelector('.panel-result').style.setProperty('--cls', R.CLASSES[state.cls].color);
+  }
+
+  /* ========================= RENDER COMPLETO ============================== */
+
+  function applyStaticText() {
+    document.documentElement.lang = state.lang;
+    document.title = t('appTitle');
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = t(nodes[i].getAttribute('data-i18n'));
+    }
+    document.getElementById('langToggle').textContent = state.lang === 'it' ? 'EN' : 'IT';
+  }
+
+  function render() {
+    applyStaticText();
+    buildPolicies();
+    renderTaxMultiplier();
+    buildClassPicker();
+
+    // Gli input si ricostruiscono solo quando cambia classe o lingua,
+    // altrimenti si perderebbe il focus mentre l'utente sta scrivendo.
+    var sig = state.cls + '|' + state.lang;
+    if (sig !== renderedSignature) {
+      buildInputs();
+      renderedSignature = sig;
+    } else {
+      syncInputValues();
+    }
+
+    renderResult();
+  }
+
+  /* ========================= EVENTI ======================================== */
+
+  function setField(id, value) {
+    state.inputs[id] = Math.max(0, Math.floor(Number(value) || 0));
+  }
+
+  function wire() {
+    // Sezioni A/B/C delle politiche
+    document.getElementById('policyList').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.sec');
+      if (!btn) return;
+      state.policies[btn.dataset.policy] = btn.dataset.section;
+      save();
+      buildPolicies();          // le etichette Welfare dipendono dalla Tassazione
+      renderTaxMultiplier();
+      renderResult();
+    });
+
+    // Scelta della classe
+    document.getElementById('classPicker').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.class-btn');
+      if (!btn || btn.dataset.cls === state.cls) return;
+      state.cls = btn.dataset.cls;
+      save();
+      render();
+    });
+
+    // Pulsanti +/- e digitazione diretta
+    var inputs = document.getElementById('inputList');
+    inputs.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.step');
+      if (!btn) return;
+      var id = btn.dataset.field;
+      setField(id, state.inputs[id] + Number(btn.dataset.delta));
+      syncInputValues();
+      renderResult();
+    });
+    inputs.addEventListener('input', function (ev) {
+      var node = ev.target.closest('.num');
+      if (!node) return;
+      setField(node.dataset.field, node.value);
+      renderResult();
+    });
+    inputs.addEventListener('blur', function (ev) {
+      var node = ev.target.closest('.num');
+      if (node) node.value = String(state.inputs[node.dataset.field]);
+    }, true);
+
+    // Lingua
+    document.getElementById('langToggle').addEventListener('click', function () {
+      state.lang = state.lang === 'it' ? 'en' : 'it';
+      save();
+      render();
+      runSelfTestIfOpen();
+    });
+
+    // Azzera i soli valori numerici, lasciando politiche e classe
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      Object.keys(state.inputs).forEach(function (k) { state.inputs[k] = 0; });
+      syncInputValues();
+      renderResult();
+    });
+
+    // Verifica sugli esempi del manuale
+    document.getElementById('testBtn').addEventListener('click', function () {
+      var panel = document.getElementById('testPanel');
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) {
+        runSelfTest();
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  /* ========================= VERIFICA ======================================
+     Ricalcola gli esempi numerici stampati nel regolamento passando dalle
+     stesse funzioni usate dall'app. Se una riga fallisce, il motore di calcolo
+     non e' d'accordo con il manuale.
+     ====================================================================== */
+
+  function lineAmount(result, id) {
+    var found = result.lines.filter(function (l) { return l.id === id; })[0];
+    return found ? found.amount : null;
+  }
+
+  function selfTestCases() {
+    var pol = function (labor, taxation, health, education) {
+      return { labor: labor, taxation: taxation, health: health, education: education };
+    };
+    return [
+      // Rulebook p.8: a inizio partita il marker del moltiplicatore sta sul 5
+      { key: 'check.setup', expected: 5, actual: R.taxMultiplier('A', 'B', 'C') },
+      // Rulebook p.31, esempio 2
+      { key: 'check.tmEx2', expected: 6, actual: R.taxMultiplier('B', 'A', 'A') },
+      // Rulebook p.17: Jim paga 2 per Popolazione, con Popolazione 5
+      { key: 'check.jim', expected: 10,
+        actual: R.compute('working', pol('C', 'B', 'C', 'C'), { population: 5 }).total },
+      // Rulebook p.20: Mike, 7 aziende operative, moltiplicatore 6 (3B/4A/5A)
+      { key: 'check.mikeEmp', expected: 42,
+        actual: lineAmount(R.compute('capitalist', pol('A', 'B', 'A', 'A'),
+                 { ownCompanies: 7, revenue: 0 }), 'employmentTax') },
+      // Rulebook p.20: Revenue 81 residuo, Tassazione A -> scaglione 50-99 -> 24
+      { key: 'check.mikeCorp', expected: 24, actual: R.corporateTax(81, 'A') },
+      // Rulebook p.25: Claire, Lavoro A + Tassazione C = 5, per 3 aziende altrui
+      { key: 'check.claireInc', expected: 15,
+        actual: lineAmount(R.compute('middle', pol('A', 'C', 'C', 'C'),
+                 { externalCompanies: 3, ownCompanies: 0 }), 'incomeTax') },
+      // Rulebook p.25: Claire, 6 aziende proprie, moltiplicatore 5 (3A/4B/5C)
+      { key: 'check.claireEmp', expected: 30,
+        actual: lineAmount(R.compute('middle', pol('A', 'A', 'B', 'C'),
+                 { externalCompanies: 0, ownCompanies: 6 }), 'employmentTax') }
+    ];
+  }
+
+  function runSelfTest() {
+    var box = document.getElementById('testResults');
+    box.innerHTML = '';
+    var cases = selfTestCases();
+    var passed = 0;
+
+    cases.forEach(function (c) {
+      var ok = c.actual === c.expected;
+      if (ok) passed++;
+      var row = el('div', 'test-row ' + (ok ? 'is-pass' : 'is-fail'));
+      row.appendChild(el('span', 'test-flag', ok ? t('check.pass') : t('check.fail')));
+      var label = el('span', 'test-label', t(c.key));
+      if (!ok) label.textContent += ' — ' + c.actual;
+      row.appendChild(label);
+      box.appendChild(row);
+    });
+
+    box.appendChild(el('p', 'test-summary',
+      t('check.summary', { passed: passed, total: cases.length })));
+  }
+
+  function runSelfTestIfOpen() {
+    if (!document.getElementById('testPanel').hidden) runSelfTest();
+  }
+
+  /* ========================= AVVIO ======================================== */
+
+  load();
+  render();
+  wire();
+
+})(window);
+
+  </script>
+</body>
+</html>

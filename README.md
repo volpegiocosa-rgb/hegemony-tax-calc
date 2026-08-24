@@ -10,8 +10,23 @@ con selettore manuale in alto a destra.
 
 Apri `index.html` in un browser. Nessuna build, nessuna dipendenza, funziona offline.
 
-Per averlo comodo sul telefono puoi servirlo da GitHub Pages
-(Settings → Pages → branch `main`, cartella `/`) e aggiungerlo alla schermata home.
+## Pubblicazione
+
+L'app e' fatta di quattro file: `index.html` piu' `css/style.css` e i tre file in `js/`.
+Se ne carichi solo uno, la pagina si apre ma resta vuota e senza stile, perche' tutti i
+contenuti vengono generati dal JavaScript.
+
+Due modi per metterla online:
+
+**Cartella completa.** Carica `index.html` insieme alle cartelle `css/` e `js/`,
+mantenendo la stessa struttura.
+
+**File singolo.** Esegui `python3 build.py`: genera `dist/index.html` con CSS e
+JavaScript incorporati, senza alcuna risorsa esterna. Carichi quel file e basta.
+Da rigenerare dopo ogni modifica ai sorgenti.
+
+Su GitHub Pages (Settings → Pages → branch `main`, cartella `/`) funziona la prima
+strada senza fare nulla.
 
 ## Convenzione visiva
 
